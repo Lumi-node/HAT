@@ -15,10 +15,15 @@ pipeline_tag: feature-extraction
 
 # HAT: Hierarchical Attention Tree
 
-**A novel index structure for AI memory systems that achieves 100% recall at 70x faster build times than HNSW.**
+**An experimental index structure for AI memory systems that exploits known semantic hierarchy for retrieval.**
 
-**Also: A new database paradigm for any domain with known hierarchy + semantic similarity.**
 [![DOI](https://zenodo.org/badge/1132306142.svg)](https://doi.org/10.5281/zenodo.18263616)
+
+> **Status: Early-Stage Research / Under Active Development**
+>
+> HAT is a research prototype exploring whether known data hierarchy (sessions, documents, chunks) can outperform generic ANN indexes for structured AI memory. Current benchmarks are on **synthetic hierarchical data** where HAT's structural prior gives it a natural advantage. The HNSW comparisons below reflect this favorable test condition — not general-purpose retrieval performance. Standard retrieval benchmarks (BEIR, MS MARCO, etc.) have not been run. This is not a production-ready replacement for existing vector databases.
+>
+> Rigorous evaluation is in progress. Feedback and contributions welcome.
 [![PyPI](https://img.shields.io/pypi/v/arms-hat.svg)](https://pypi.org/project/arms-hat/)
 [![crates.io](https://img.shields.io/crates/v/arms-hat.svg)](https://crates.io/crates/arms-hat)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -37,19 +42,19 @@ HAT exploits the **known hierarchy** in AI conversations: sessions contain docum
 
 ---
 
-## Key Results
+## Key Results (Synthetic Hierarchical Data)
 
 <p align="center">
   <img src="images/fig09_summary_results.jpg" alt="Summary Results" width="800"/>
 </p>
 
-| Metric | HAT | HNSW | Improvement |
-|--------|-----|------|-------------|
-| **Recall@10** | **100%** | 70% | +30% |
-| **Build Time** | 30ms | 2.1s | **70x faster** |
-| **Query Latency** | 3.1ms | - | Production-ready |
+| Metric | HAT | HNSW | Notes |
+|--------|-----|------|-------|
+| **Recall@10** | **100%** | 70% | On synthetic data with known hierarchy (favorable to HAT) |
+| **Build Time** | 30ms | 2.1s | Micro-benchmark, not at production scale |
+| **Query Latency** | 3.1ms | - | Small corpus; not validated at large scale |
 
-*Benchmarked on hierarchically-structured AI conversation data*
+*Benchmarked on synthetically-generated hierarchical data. HNSW is not designed for hierarchical structure, so this comparison highlights HAT's domain advantage rather than a general superiority claim. Performance on unstructured or real-world data may differ significantly.*
 
 ---
 
@@ -141,7 +146,7 @@ Inspired by sleep-staged memory consolidation, HAT maintains index quality throu
   <img src="images/fig07_scale_performance.jpg" alt="Scale Performance" width="700"/>
 </p>
 
-HAT maintains **100% recall** across all tested scales while HNSW degrades significantly.
+On synthetic hierarchical data, HAT maintains high recall while HNSW (which lacks a hierarchy prior) degrades.
 
 | Scale | HAT Build | HNSW Build | HAT R@10 | HNSW R@10 |
 |-------|-----------|------------|----------|-----------|
@@ -149,6 +154,8 @@ HAT maintains **100% recall** across all tested scales while HNSW degrades signi
 | 1000  | 25ms      | 2.0s       | **100%** | 44.5%     |
 | 2000  | 50ms      | 4.3s       | **100%** | 67.5%     |
 | 5000  | 127ms     | 11.9s      | **100%** | 55%       |
+
+*Note: These results are on synthetic data where chunks are pre-organized into known hierarchies. Real-world data may not conform as cleanly to this structure. Testing on real conversation datasets is planned.*
 
 ---
 
@@ -158,14 +165,16 @@ HAT maintains **100% recall** across all tested scales while HNSW degrades signi
   <img src="images/fig04_pipeline.jpg" alt="Integration Pipeline" width="800"/>
 </p>
 
-### Core Claim
+### Research Hypothesis
 
-> **A 10K context model with HAT achieves 100% recall on 60K+ tokens with 3.1ms latency.**
+> HAT may enable small-context models to achieve high recall beyond their native context window via hierarchical retrieval.
 
 | Messages | Tokens | Context % | Recall | Latency | Memory |
 |----------|--------|-----------|--------|---------|--------|
 | 1000 | 30K | 33% | 100% | 1.7ms | 1.6MB |
 | 2000 | 60K | 17% | 100% | 3.1ms | 3.3MB |
+
+*These are retrieval recall figures on synthetic data — not end-to-end LLM task accuracy. A model retrieving the right chunks does not guarantee correct downstream answers. End-to-end evaluation (needle-in-a-haystack, downstream QA accuracy) has not been conducted yet.*
 
 ---
 
@@ -279,25 +288,25 @@ python examples/demo_hat_memory.py
 
 ---
 
-## When to Use HAT
+## When HAT Might Be Useful
 
-**HAT is ideal for:**
-- AI conversation memory (chatbots, agents)
-- Session-based retrieval systems
-- Any hierarchically-structured vector data
-- Systems requiring deterministic behavior
+**HAT may work well for:**
+- AI conversation memory (chatbots, agents) — its primary design target
+- Session-based retrieval with clear hierarchy
+- Hierarchically-structured vector data
 - Cold-start scenarios (no training needed)
 
-**Use HNSW instead for:**
+**Use established solutions (HNSW, etc.) for:**
 - Unstructured point clouds (random embeddings)
 - Static knowledge bases (handbooks, catalogs)
-- When approximate recall is acceptable
+- Production systems requiring battle-tested reliability
+- Any workload where approximate recall is acceptable
 
 ---
 
-## Beyond AI Memory: A New Database Paradigm
+## Beyond AI Memory: Potential as a Broader Index
 
-HAT represents a fundamentally new approach to indexing: **exploiting known structure rather than learning it**.
+HAT explores an approach to indexing that **exploits known structure rather than learning it**. Whether this generalizes beyond AI conversation data is an open research question.
 
 | Database Type | Structure | Semantics |
 |---------------|-----------|-----------|
