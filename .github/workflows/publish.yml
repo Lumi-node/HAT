@@ -1,0 +1,188 @@
+name: Publish to PyPI
+
+# Builds an sdist and abi3 wheels (one per platform, for CPython 3.8 and later),
+# tests each wheel that can run on its builder, and uploads them to PyPI with
+# Trusted Publishing (OIDC). No PyPI token is stored in GitHub.
+#
+# One-time setup:
+#   1. pypi.org > project arms-hat > Settings > Publishing > Add a new publisher
+#      (GitHub Actions): owner Lumi-node, repository HAT, workflow publish.yml,
+#      environment pypi.
+#   2. GitHub > Lumi-node/HAT > Settings > Environments > New environment "pypi".
+#
+# Runs on a v* tag, and by hand (Actions > Publish to PyPI > Run workflow).
+# A manual run with "dry_run" ticked builds and tests everything but uploads nothing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and test the distributions without uploading them"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Wheel (Linux ${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --out dist
+          manylinux: auto
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.target == 'x86_64'
+
+      - name: Test the wheel
+        if: matrix.target == 'x86_64'
+        shell: bash
+        run: |
+          set -e
+          uv venv .venv
+          uv pip install --python .venv/bin/python pytest
+          uv pip install --python .venv/bin/python --no-index --find-links dist arms-hat
+          .venv/bin/python -m pytest -q
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-linux-${{ matrix.target }}
+          path: dist
+
+  macos:
+    name: Wheel (macOS ${{ matrix.target }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15-intel
+            target: x86_64
+          - runner: macos-latest
+            target: aarch64
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          args: --release --out dist
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Test the wheel
+        shell: bash
+        run: |
+          set -e
+          uv venv .venv
+          uv pip install --python .venv/bin/python pytest
+          uv pip install --python .venv/bin/python --no-index --find-links dist arms-hat
+          .venv/bin/python -m pytest -q
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-macos-${{ matrix.target }}
+          path: dist
+
+  windows:
+    name: Wheel (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      - name: Build the wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x64
+          args: --release --out dist
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Test the wheel
+        shell: bash
+        run: |
+          set -e
+          uv venv .venv
+          uv pip install --python .venv/Scripts/python.exe pytest
+          uv pip install --python .venv/Scripts/python.exe --no-index --find-links dist arms-hat
+          .venv/Scripts/python.exe -m pytest -q
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-windows-x64
+          path: dist
+
+  sdist:
+    name: Source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag, Cargo.toml and pyproject.toml agree on the version
+        shell: bash
+        run: |
+          set -e
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          python_version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n 1)
+          echo "Cargo.toml: $cargo_version  pyproject.toml: $python_version  ref: $GITHUB_REF_NAME"
+          test "$cargo_version" = "$python_version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then test "$GITHUB_REF_NAME" = "v$cargo_version"; fi
+
+      - name: Build the sdist
+        uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist-sdist
+          path: dist
+
+  publish:
+    name: Upload to PyPI
+    needs: [linux, macos, windows, sdist]
+    if: ${{ github.event_name == 'push' || !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/arms-hat
+    permissions:
+      id-token: write # Trusted Publishing
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - run: ls -l dist
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
