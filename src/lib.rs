@@ -1,58 +1,46 @@
-//! # ARMS - Attention Reasoning Memory Store
+//! # arms-hat: Hierarchical Attention Tree
 //!
-//! > "The hippocampus of artificial minds"
+//! A vector index for chat and agent memory. The caller groups embeddings into
+//! sessions, documents and chunks;
+//! [`HatIndex`](adapters::index::HatIndex) keeps the mean of the embeddings
+//! under every session and document, and answers a query by scoring every
+//! session, then the documents of the best few sessions, then the chunks of the
+//! best few documents. It stores vectors and ids only.
 //!
-//! ARMS is a spatial memory fabric for AI models. It stores computed attention
-//! states at their native dimensional coordinates, enabling instant retrieval
-//! by proximity rather than traditional indexing.
+//! Research prototype: recall and build time have been measured only on
+//! synthetic data built in the same tree shape that the index is given. The
+//! [README](https://github.com/Lumi-node/HAT#results) lists the results and
+//! their conditions.
 //!
-//! ## Philosophy
+//! ```
+//! use arms_hat::adapters::index::{HatConfig, HatIndex};
+//! use arms_hat::{Id, Near, Point};
 //!
-//! - **Position IS relationship** - No foreign keys, proximity defines connection
-//! - **Configurable, not hardcoded** - Dimensionality, proximity functions, all flexible
-//! - **Generators over assets** - Algorithms, not rigid structures
-//! - **Pure core, swappable adapters** - Hexagonal architecture
+//! let mut index = HatIndex::cosine(3).with_config(HatConfig::default().with_beam_width(5));
 //!
-//! ## Architecture
+//! index.new_session(); // a new conversation
+//! index.new_document(); // a new topic inside it
+//! let first = Id::now();
+//! index.add(first, &Point::new(vec![1.0, 0.0, 0.0])).unwrap();
+//! index.add(Id::now(), &Point::new(vec![0.9, 0.1, 0.0])).unwrap();
 //!
-//! ```text
-//! ┌─────────────────────────────────────────────────────────────┐
-//! │                         ARMS                                 │
-//! ├─────────────────────────────────────────────────────────────┤
-//! │                                                              │
-//! │  CORE (pure math, no I/O)                                   │
-//! │    Point, Id, Blob, Proximity, Merge                        │
-//! │                                                              │
-//! │  PORTS (trait contracts)                                     │
-//! │    Place, Near, Latency                                     │
-//! │                                                              │
-//! │  ADAPTERS (swappable implementations)                       │
-//! │    Storage: Memory, NVMe                                    │
-//! │    Index: Flat, HNSW                                        │
-//! │    API: Python bindings                                      │
-//! │                                                              │
-//! │  ENGINE (orchestration)                                      │
-//! │    Arms - the main entry point                              │
-//! │                                                              │
-//! └─────────────────────────────────────────────────────────────┘
+//! index.new_document();
+//! index.add(Id::now(), &Point::new(vec![0.0, 1.0, 0.0])).unwrap();
+//!
+//! let results = index.near(&Point::new(vec![1.0, 0.05, 0.0]), 2).unwrap();
+//! assert_eq!(results.len(), 2);
+//! assert_eq!(results[0].id, first);
 //! ```
 //!
-//! ## Quick Start
+//! ## Layout
 //!
-//! ```rust,ignore
-//! use arms::{Arms, ArmsConfig, Point};
-//!
-//! // Create ARMS with default config (768 dimensions)
-//! let mut arms = Arms::new(ArmsConfig::default());
-//!
-//! // Place a point in the space
-//! let point = Point::new(vec![0.1; 768]);
-//! let id = arms.place(point, b"my data".to_vec());
-//!
-//! // Find nearby points
-//! let query = Point::new(vec![0.1; 768]);
-//! let neighbors = arms.near(&query, 5);
-//! ```
+//! - [`core`]: points, ids, similarity and mean functions
+//! - [`ports`]: the `Place`, `Near` and `Latency` traits
+//! - [`adapters`]: `HatIndex` and the exact `FlatIndex`, in-memory storage, a
+//!   serialization format for stored messages, and the PyO3 bindings (feature
+//!   `python`)
+//! - [`engine`]: `Arms`, which pairs a storage adapter with an index
+//!   (`MemoryStorage` and `FlatIndex` by default)
 
 // ============================================================================
 // MODULES
@@ -96,6 +84,11 @@ pub use crate::ports::{Place, Near, Latency};
 
 // Engine
 pub use crate::engine::Arms;
+
+// Compile and run the Rust example in README.md as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctests;
 
 // ============================================================================
 // CRATE-LEVEL DOCUMENTATION

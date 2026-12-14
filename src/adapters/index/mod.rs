@@ -4,7 +4,8 @@
 //!
 //! Available adapters:
 //! - `FlatIndex` - Brute force search (exact, O(n) per query)
-//! - `HatIndex` - Hierarchical Attention Tree (approximate, O(log n) per query)
+//! - `HatIndex` - Hierarchical Attention Tree (approximate: compares the query
+//!   with every session, then with the documents and chunks under the best few)
 //!
 //! Consolidation support:
 //! - `Consolidate` trait for background maintenance operations

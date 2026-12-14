@@ -12,7 +12,7 @@
 //!
 //! # Add embeddings
 //! id = index.add([0.1, 0.2, ...])  # Auto-generates ID
-//! index.add_with_id("custom_id", [0.1, 0.2, ...])  # Custom ID
+//! index.add_with_id("0123456789abcdef0123456789abcdef", [0.1, 0.2, ...])  # Custom 32-hex-char ID
 //!
 //! # Query
 //! results = index.near([0.1, 0.2, ...], k=10)
@@ -185,9 +185,10 @@ impl PyHatStats {
 
 /// Hierarchical Attention Tree Index
 ///
-/// A semantic memory index optimized for conversation history retrieval.
-/// Uses hierarchical structure (session -> document -> chunk) to enable
-/// O(log n) queries while maintaining high recall.
+/// A vector index for conversation memory. Embeddings are grouped into the
+/// sessions and documents the caller declares (session -> document -> chunk);
+/// a query is compared with every session, then only with the documents and
+/// chunks under the best few, so it can miss a chunk that exact search finds.
 #[pyclass(name = "HatIndex")]
 pub struct PyHatIndex {
     inner: RustHatIndex,

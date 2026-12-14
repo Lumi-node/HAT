@@ -19,7 +19,7 @@ impl Point {
     ///
     /// # Example
     /// ```
-    /// use arms::Point;
+    /// use arms_hat::Point;
     /// let p = Point::new(vec![1.0, 2.0, 3.0]);
     /// assert_eq!(p.dimensionality(), 3);
     /// ```
@@ -31,7 +31,7 @@ impl Point {
     ///
     /// # Example
     /// ```
-    /// use arms::Point;
+    /// use arms_hat::Point;
     /// let origin = Point::origin(768);
     /// assert_eq!(origin.dimensionality(), 768);
     /// assert!(origin.dims().iter().all(|&x| x == 0.0));
@@ -61,7 +61,7 @@ impl Point {
     ///
     /// # Example
     /// ```
-    /// use arms::Point;
+    /// use arms_hat::Point;
     /// let p = Point::new(vec![3.0, 4.0]);
     /// assert!((p.magnitude() - 5.0).abs() < 0.0001);
     /// ```
@@ -81,7 +81,7 @@ impl Point {
     ///
     /// # Example
     /// ```
-    /// use arms::Point;
+    /// use arms_hat::Point;
     /// let p = Point::new(vec![3.0, 4.0]);
     /// let normalized = p.normalize();
     /// assert!(normalized.is_normalized());

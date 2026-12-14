@@ -22,7 +22,7 @@ impl Blob {
     ///
     /// # Example
     /// ```
-    /// use arms::Blob;
+    /// use arms_hat::Blob;
     /// let blob = Blob::new(vec![1, 2, 3, 4]);
     /// assert_eq!(blob.size(), 4);
     /// ```
@@ -41,7 +41,7 @@ impl Blob {
     ///
     /// # Example
     /// ```
-    /// use arms::Blob;
+    /// use arms_hat::Blob;
     /// let blob = Blob::from_str("hello");
     /// assert_eq!(blob.as_str(), Some("hello"));
     /// ```

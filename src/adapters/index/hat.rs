@@ -1,13 +1,15 @@
 //! # HAT Index Adapter
 //!
-//! Hierarchical Attention Tree - a novel index structure for AI memory.
-//! Exploits known semantic hierarchy and temporal locality.
+//! Hierarchical Attention Tree - an index structure for AI memory.
+//! Uses the hierarchy the caller declares (session → document → chunk)
+//! instead of building one from the data, as HNSW does.
 //!
-//! Key insight: Unlike HNSW which learns topology from data,
-//! HAT uses KNOWN hierarchy (session → document → chunk).
-//!
-//! Query complexity: O(log n) via tree descent
-//! Insert complexity: O(log n) with incremental centroid updates
+//! Query cost: the query is compared with every session's centroid, then with
+//! the documents of the best `max(beam_width, k)` sessions, then with the chunks
+//! of the best `max(beam_width, k)` documents. It grows with the number of
+//! sessions; it is not O(log n).
+//! Insert cost: one chunk plus incremental updates of its document, session
+//! and root centroids.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
@@ -161,7 +163,7 @@ pub enum ContainerLevel {
     Session,
     /// Document level - logical groupings within session
     Document,
-    /// Chunk level - leaf nodes, actual attention states
+    /// Chunk level - leaf nodes, one stored embedding each
     Chunk,
 }
 

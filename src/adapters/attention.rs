@@ -1,11 +1,11 @@
 //! # Attention State Serialization
 //!
-//! Format for storing retrievable attention states, not just text.
+//! A serialization format for stored messages: text, embedding, metadata and an
+//! optional slot for a model's key/value cache.
 //!
-//! ## The Key Insight
-//!
-//! Traditional RAG stores text and re-embeds on retrieval.
-//! HAT stores **attention states** that can be directly injected into LLM context.
+//! The format only defines bytes on disk. `HatIndex` stores and compares
+//! embeddings; nothing in this crate fills the key/value slot from a model or
+//! loads it back into one.
 //!
 //! ## What Gets Stored
 //!

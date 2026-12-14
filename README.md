@@ -311,7 +311,7 @@ itself stores and compares embeddings.
 
 ### Repository layout
 
-```
+```text
 src/
   core/            points, ids, similarity and mean functions
   ports/           the Place, Near and Latency traits

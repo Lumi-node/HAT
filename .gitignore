@@ -35,6 +35,7 @@ Thumbs.db
 .coverage
 htmlcov/
 .tox/
+*.hat
 
 # Rust
 Cargo.lock
