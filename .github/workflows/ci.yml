@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust build, tests and packaging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Build
+        run: cargo build
+
+      # Unit tests and doctests, including the Rust example in README.md.
+      - name: Test
+        run: cargo test
+
+      # Warnings are reported but do not fail the job; deny-level lints do.
+      - name: Clippy
+        run: cargo clippy --all-targets
+
+      - name: Package the crate
+        run: cargo package
+
+  python:
+    name: Python bindings (CPython ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.8", "3.12", "3.14"]
+    env:
+      VIRTUAL_ENV: ${{ github.workspace }}/.venv
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Create a virtual environment
+        run: uv venv --python ${{ matrix.python }} "$VIRTUAL_ENV"
+
+      - name: Install maturin and pytest
+        run: uv pip install maturin pytest
+
+      - name: Build the extension into the environment
+        run: '"$VIRTUAL_ENV/bin/maturin" develop --uv'
+
+      - name: Run the Python tests
+        run: '"$VIRTUAL_ENV/bin/python" -m pytest -q'
