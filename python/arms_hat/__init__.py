@@ -32,6 +32,7 @@ from .arms_hat import (
     SessionSummary,
     DocumentSummary,
     HatStats,
+    __version__,  # set from Cargo.toml when the extension is built
 )
 
 __all__ = [
@@ -43,4 +44,3 @@ __all__ = [
     "HatStats",
 ]
 
-__version__ = "0.1.0"

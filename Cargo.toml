@@ -1,6 +1,6 @@
 [package]
 name = "arms-hat"
-version = "0.1.0"
+version = "0.1.2"
 edition = "2021"
 authors = ["Automate Capture LLC <research@automate-capture.com>"]
 description = "Vector index for chat and agent memory that searches a session > document > chunk tree level by level. Research prototype; measured on synthetic data only."

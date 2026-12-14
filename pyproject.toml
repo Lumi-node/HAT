@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "arms-hat"
-version = "0.1.0"
+version = "0.1.2"
 description = "Vector index for chat and agent memory that searches a session > document > chunk tree level by level. Research prototype; measured on synthetic data only."
 readme = "README.md"
 license = { text = "MIT" }
@@ -36,6 +36,7 @@ Homepage = "https://github.com/Lumi-node/HAT"
 Repository = "https://github.com/Lumi-node/HAT"
 Documentation = "https://github.com/Lumi-node/HAT#python-api"
 "Rust API" = "https://docs.rs/arms-hat"
+Changelog = "https://github.com/Lumi-node/HAT/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "numpy"]
