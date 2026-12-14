@@ -40,6 +40,14 @@ if [[ "$1" == "--quick" ]]; then
     echo -e "${YELLOW}Running in quick mode (abbreviated benchmarks)${NC}"
 fi
 
+# The benchmark test sources are not in this repository (see benchmarks/README.md).
+if [[ ! -f "$PROJECT_DIR/tests/phase31_hat_vs_hnsw.rs" ]]; then
+    echo "The benchmark tests (tests/phase31_hat_vs_hnsw.rs and the others this script runs)" >&2
+    echo "are not in this repository, so the benchmarks cannot be run from it." >&2
+    echo "See benchmarks/README.md for the recorded results and what runs from a clone." >&2
+    exit 1
+fi
+
 # Create results directory
 mkdir -p "$RESULTS_DIR"
 
@@ -204,8 +212,8 @@ echo "  - Python tests passed: ~$PYTHON_PASSED"
 echo ""
 
 # Extract recall metrics if available
-if grep -q "HAT enables 100% recall" "$RESULTS_FILE"; then
-    echo -e "${GREEN}Core claim validated: 100% recall achieved${NC}"
+if grep -q "^100/100 questions had at least 3 of 5 results on topic" "$RESULTS_FILE"; then
+    echo "  - Demo: 100/100 topic questions had at least 3 of 5 results on topic"
 fi
 
 if grep -q "Average retrieval latency" "$RESULTS_FILE"; then

@@ -1,221 +1,92 @@
-# HAT Benchmark Reproducibility Package
+# HAT benchmarks
 
-This directory contains everything needed to reproduce the benchmark results from the HAT paper.
+This directory holds the one recorded benchmark run and the script that produced it.
 
-## Quick Start
+- `results/benchmark_results_20260110_181653.txt`: output of `run_all_benchmarks.sh --quick`
+  on 10 January 2026 (rustc 1.92.0, `cargo test` in the unoptimized test profile, one
+  machine). It holds the HAT-versus-HNSW test on hierarchical data and one row of the scale
+  test, and ends after that test's summary.
+- `run_all_benchmarks.sh`: the script. It runs Rust test files that are not in this
+  repository (`tests/phase31_hat_vs_hnsw.rs`, `tests/phase32_real_embeddings.rs`,
+  `tests/phase33_persistence.rs`, `tests/phase42_attention_state.rs`, and the
+  `tests/benchmark_db.rs` helper named in the recorded output), so run from a clone it stops
+  with a message. The recorded results cannot be reproduced from this repository.
+
+## Recorded results
+
+From `results/benchmark_results_20260110_181653.txt`. Data: 1,000 synthetic points generated
+in a tree of 20 sessions × 5 documents × 10 chunks, 128 dimensions; HAT was given the same
+tree. Recall@k is the share of the true k nearest neighbours, found by exact search, that
+an index returns.
+
+| k | HAT recall | HNSW recall |
+|---|------------|-------------|
+| 1 | 100.0% | 76.0% |
+| 5 | 100.0% | 72.0% |
+| 10 | 100.0% | 70.6% |
+| 20 | 100.0% | 68.0% |
+| 30 | 100.0% | 66.0% |
+
+| Index | Build time | Time per query |
+|-------|------------|----------------|
+| Exact search (flat) | 1.0 ms | not recorded |
+| HAT | 31.4 ms | 1.43 ms |
+| HNSW | 2,094.5 ms | 0.49 ms |
+
+The scale test's recorded row: at 500 points HAT built in 15.48 ms and HNSW in 1.00 s, with
+recall@10 of 100.0% and 55.0%.
+
+Conditions:
+
+- One run, in an unoptimized build. Optimized (release) builds were not timed.
+- HNSW is the Rust crate `hnsw` 0.11. Its parameters and the number of queries were not
+  recorded; HNSW recall depends on its search width.
+- The data has exactly the structure HAT is told about, which favours HAT. Data whose
+  structure differs from the declared tree was not tested.
+- The beam is at least k wide and there are 20 sessions, so at k = 20 and k = 30 HAT kept
+  every session.
+
+## What the other tests measured, as reported
+
+These figures come from the January 2026 draft paper
+([`../paper/HAT_paper_complete.md`](../paper/HAT_paper_complete.md), Appendix A). Their output
+is not recorded here and their sources are not in the repository.
+
+| Test file | What it measured | Reported |
+|-----------|------------------|----------|
+| `tests/phase31_hat_vs_hnsw.rs` | HAT and HNSW at 500 to 5,000 synthetic points | HAT recall@10 100% at every size; HNSW 44.5% to 67.5% |
+| `tests/phase32_real_embeddings.rs` | Recall at 384, 768 and 1,536 dimensions | recall@10 100%; the repository does not show whether real model embeddings were used |
+| `tests/phase33_persistence.rs` | Save and load of an index | 328 MB/s to serialize, 101 MB/s to deserialize, recall 100% after loading |
+| `tests/phase42_attention_state.rs` | Round trips of the message byte format in `src/adapters/attention.rs` | no result reported |
+
+`examples/demo_hat_memory.py` stores 2,000 generated messages on five topics and asks 100
+"Tell me about <topic>" questions; a question counts when at least three of its five results
+contain the topic's first word. The messages name their topic, so this is an easy test. The
+draft reported 100% and 3.1 ms; the token count it quoted (60,000) is an estimate of 30
+tokens per message, and no language model takes part in the score.
+
+## What runs from a clone
+
+The unit tests and doctests:
 
 ```bash
-# Run all benchmarks
-./run_all_benchmarks.sh
-
-# Run abbreviated version (faster)
-./run_all_benchmarks.sh --quick
+cargo test
 ```
 
-## Benchmark Suite
-
-### Phase 3.1: HAT vs HNSW Comparison
-
-**Test file**: `tests/phase31_hat_vs_hnsw.rs`
-
-Compares HAT against HNSW on hierarchically-structured data (AI conversation patterns).
-
-**Expected Results**:
-
-| Metric | HAT | HNSW |
-|--------|-----|------|
-| Recall@10 | 100% | ~70% |
-| Build Time | 30ms | 2100ms |
-| Query Latency | 1.4ms | 0.5ms |
-
-**Key finding**: HAT achieves 30% higher recall while building 70x faster.
-
-### Phase 3.2: Real Embedding Dimensions
-
-**Test file**: `tests/phase32_real_embeddings.rs`
-
-Tests HAT with production embedding sizes.
-
-**Expected Results**:
-
-| Dimensions | Model | Recall@10 |
-|------------|-------|-----------|
-| 384 | MiniLM | 100% |
-| 768 | BERT-base | 100% |
-| 1536 | OpenAI ada-002 | 100% |
-
-### Phase 3.3: Persistence Layer
-
-**Test file**: `tests/phase33_persistence.rs`
-
-Validates serialization/deserialization correctness and performance.
-
-**Expected Results**:
-
-| Metric | Value |
-|--------|-------|
-| Serialize throughput | 300+ MB/s |
-| Deserialize throughput | 100+ MB/s |
-| Recall after restore | 100% |
-
-### Phase 4.2: Attention State Format
-
-**Test file**: `tests/phase42_attention_state.rs`
-
-Tests the attention state serialization format.
-
-**Expected Results**:
-- All 9 tests pass
-- Role types roundtrip correctly
-- Metadata preserved
-- KV cache support working
-
-### Phase 4.3: End-to-End Demo
-
-**Script**: `examples/demo_hat_memory.py`
-
-Full integration with sentence-transformers and optional LLM.
-
-**Expected Results**:
-
-| Metric | Value |
-|--------|-------|
-| Messages | 2000 |
-| Tokens | ~60,000 |
-| Recall accuracy | 100% |
-| Retrieval latency | <5ms |
-
-## Running Individual Benchmarks
-
-### Rust Benchmarks
+The Python tests and the demo, from the repository root:
 
 ```bash
-# HAT vs HNSW
-cargo test --test phase31_hat_vs_hnsw -- --nocapture
-
-# Real embeddings
-cargo test --test phase32_real_embeddings -- --nocapture
-
-# Persistence
-cargo test --test phase33_persistence -- --nocapture
-
-# Attention state
-cargo test --test phase42_attention_state -- --nocapture
-```
-
-### Python Tests
-
-```bash
-# Setup
-python3 -m venv venv
-source venv/bin/activate
-pip install maturin pytest sentence-transformers
-
-# Build extension
-maturin develop --features python
-
-# Run tests
-pytest python/tests/ -v
-
-# Run demo
+python3 -m venv .venv
+source .venv/bin/activate
+pip install maturin pytest
+maturin develop --release
+pytest
 python examples/demo_hat_memory.py
 ```
 
-## Hardware Requirements
-
-- **Minimum**: 4GB RAM, any modern CPU
-- **Recommended**: 8GB RAM for large-scale tests
-- **Storage**: ~2GB for full benchmark suite
-
-## Expected Runtime
-
-| Mode | Time |
-|------|------|
-| Quick (`--quick`) | ~2 minutes |
-| Full | ~10 minutes |
-| With LLM demo | ~15 minutes |
-
-## Interpreting Results
-
-### Key Metrics
-
-1. **Recall@k**: Percentage of true nearest neighbors found
-   - HAT target: 100% on hierarchical data
-   - HNSW baseline: ~70% on hierarchical data
-
-2. **Build Time**: Time to construct the index
-   - HAT target: <100ms for 1000 points
-   - Should be 50-100x faster than HNSW
-
-3. **Query Latency**: Time per query
-   - HAT target: <5ms
-   - Acceptable to be 2-3x slower than HNSW (recall matters more)
-
-4. **Throughput**: Serialization/deserialization speed
-   - Target: 100+ MB/s
-
-### Success Criteria
-
-The benchmarks validate the paper's claims if:
-
-1. HAT recall@10 ≥ 99% on hierarchical data
-2. HAT recall significantly exceeds HNSW on hierarchical data
-3. HAT builds faster than HNSW
-4. Persistence preserves 100% recall
-5. Python bindings pass all tests
-6. End-to-end demo achieves ≥95% retrieval accuracy
-
-## Troubleshooting
-
-### Build Errors
-
-```bash
-# Update Rust
-rustup update
-
-# Clean build
-cargo clean && cargo build --release
-```
-
-### Python Issues
-
-```bash
-# Ensure venv is activated
-source venv/bin/activate
-
-# Rebuild extension
-maturin develop --features python --release
-```
-
-### Memory Issues
-
-For large-scale tests, ensure sufficient RAM:
-
-```bash
-# Check available memory
-free -h
-
-# Run with limited parallelism
-RAYON_NUM_THREADS=2 cargo test --test phase31_hat_vs_hnsw
-```
-
-## Output Files
-
-Results are saved to `benchmarks/results/`:
-
-```
-results/
-  benchmark_results_YYYYMMDD_HHMMSS.txt  # Full output
-```
+The demo uses sentence-transformers and Ollama when they are installed; without them it
+uses hash-based pseudo-embeddings and prints a placeholder reply instead of calling a model.
 
 ## Citation
 
-If you use these benchmarks, please cite:
-
-```bibtex
-@article{hat2026,
-  title={Hierarchical Attention Tree: Extending LLM Context Through Structural Memory},
-  author={AI Research Lab},
-  year={2026}
-}
-```
+See the citation in the [README](../README.md#citation).

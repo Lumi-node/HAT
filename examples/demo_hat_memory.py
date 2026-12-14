@@ -2,14 +2,15 @@
 """
 Phase 4.3: End-to-End HAT Memory Demo
 
-Demonstrates HAT enabling a local LLM to recall from conversations
-exceeding its native context window.
+Stores generated conversations in HAT and retrieves from them; optionally
+passes the retrieved messages to a local LLM.
 
 The demo:
-1. Simulates a long conversation history (1000+ messages)
+1. Generates a conversation history on five topics (1000+ messages)
 2. Stores all messages in HAT with embeddings
-3. Shows the LLM retrieving relevant past context
-4. Compares responses with and without HAT memory
+3. Retrieves past messages for example questions and, if Ollama is
+   installed, passes them to a local LLM (the replies are not scored)
+4. Counts how many "Tell me about <topic>" questions get mostly on-topic results
 
 Requirements:
     pip install ollama sentence-transformers
@@ -44,7 +45,7 @@ try:
     HAS_EMBEDDINGS = True
 except ImportError:
     HAS_EMBEDDINGS = False
-    print("Note: sentence-transformers not installed. Using deterministic pseudo-embeddings.")
+    print("Note: sentence-transformers not installed. Using hash-based pseudo-embeddings.")
 
 
 @dataclass
@@ -57,14 +58,18 @@ class Message:
 
 
 class SimpleEmbedder:
-    """Fallback embedder using deterministic pseudo-vectors."""
+    """Fallback embedder using pseudo-vectors seeded from word hashes.
+
+    Python salts str hashes per process, so the vectors change between runs
+    unless PYTHONHASHSEED is set.
+    """
 
     def __init__(self, dims: int = 384):
         self.dims = dims
         self._cache = {}
 
     def encode(self, text: str) -> List[float]:
-        """Generate a deterministic pseudo-embedding from text."""
+        """Generate a pseudo-embedding from text (stable within one process)."""
         if text in self._cache:
             return self._cache[text]
 
@@ -382,7 +387,7 @@ def demo_scale_test(embedding_dims: int = 384):
     """Test HAT at scale to demonstrate the core claim."""
 
     print("\n" + "=" * 70)
-    print("HAT Scale Test: 10K Context Model with 100K+ Token Recall")
+    print("HAT Scale Test: 2,000 generated messages, 100 topic questions")
     print("=" * 70)
 
     # Create fresh memory
@@ -403,7 +408,7 @@ def demo_scale_test(embedding_dims: int = 384):
     print(f"   Total messages: {num_messages:,}")
     print(f"   Estimated tokens: {total_tokens:,}")
     print(f"   Native 10K context sees: {10000:,} tokens ({10000/total_tokens*100:.1f}%)")
-    print(f"   HAT can recall from: {total_tokens:,} tokens (100%)")
+    print(f"   Indexed by HAT: all {num_messages:,} messages")
 
     # Run retrieval tests
     print("\n🧪 Retrieval Accuracy Test (100 queries):")
@@ -439,8 +444,9 @@ def demo_scale_test(embedding_dims: int = 384):
     print(f"   Sessions: {stats.session_count}")
     print(f"   Documents: {stats.document_count}")
 
-    print(f"\n✅ HAT enables {correct}% recall accuracy on {total_tokens:,} tokens")
-    print(f"   with {avg_latency:.1f}ms average latency")
+    print(f"\n{correct}/100 questions had at least 3 of 5 results on topic")
+    print(f"   ({total_tokens:,} estimated tokens indexed, {avg_latency:.1f}ms average")
+    print(f"   retrieval latency including embedding the question)")
 
 
 def main():
@@ -468,9 +474,8 @@ def main():
     print("\n" + "=" * 70)
     print("  Demo Complete!")
     print("=" * 70)
-    print("\nKey Takeaway:")
-    print("  HAT enables a 10K context model to achieve high recall")
-    print("  on conversations with 100K+ tokens, with <50ms latency.")
+    print("\nNote: the generated messages name their topic, so the topic test is easy.")
+    print("The LLM replies, if any, are printed but not scored.")
     print()
 
 

@@ -181,7 +181,7 @@ so at k = 20 and k = 30 HAT kept every session and pruned only at the document l
 [`benchmarks/results/benchmark_results_20260110_181653.txt`](https://github.com/Lumi-node/HAT/blob/master/benchmarks/results/benchmark_results_20260110_181653.txt).
 
 The same tests at other sizes, from the draft paper's table
-([`paper/HAT_paper_complete.md`](https://github.com/Lumi-node/HAT/blob/master/paper/HAT_paper_complete.md), §4.2 and A.1):
+([`paper/HAT_paper_complete.md`](https://github.com/Lumi-node/HAT/blob/master/paper/HAT_paper_complete.md), Appendix A.1):
 
 | Points | HAT build | HNSW build | HAT recall@10 | HNSW recall@10 |
 |---|---|---|---|---|
@@ -198,9 +198,9 @@ cannot be explained from it.
 `examples/demo_hat_memory.py` stores 2,000 generated chat messages on five topics
 (embedded with `all-MiniLM-L6-v2` when sentence-transformers is installed) and asks 100
 "Tell me about <topic>" questions. A question counts as answered when at least three of its
-five results contain the topic's name; the paper reports 100% (§4.5). The generated messages
-name their topic, so this is an easy test, and the script's output is not recorded in this
-repository.
+five results contain the first word of the topic's name; the paper reports 100% (§4.5 and
+Appendix A.4). The generated messages name their topic, so this is an easy test, and the
+script's output is not recorded in this repository.
 
 **Not measured:**
 
@@ -213,9 +213,9 @@ repository.
 
 The test sources behind these runs (`tests/phase31_hat_vs_hnsw.rs` and the others named in
 [`benchmarks/README.md`](https://github.com/Lumi-node/HAT/blob/master/benchmarks/README.md))
-are not in this repository, so the `cargo test --test …` commands there, and
-`benchmarks/run_all_benchmarks.sh`, do not run from a clone. The recorded output and the
-paper's tables are what remain.
+are not in this repository, so these runs cannot be repeated from a clone, and
+`benchmarks/run_all_benchmarks.sh` stops with a message saying so. The recorded output and
+the paper's tables are what remain.
 
 ## Reference
 
@@ -335,7 +335,10 @@ docs/assets/figures/  the figures on this page and the script that draws them
 A draft paper describes the algorithm and the tests above:
 [Markdown](https://github.com/Lumi-node/HAT/blob/master/paper/HAT_paper_complete.md) ·
 [PDF](https://github.com/Lumi-node/HAT/blob/master/paper/HAT_Context_Extension_Young_2026.pdf) (59 MB).
-It has not been peer-reviewed.
+It has not been peer-reviewed. The Markdown was corrected in December 2026 to match the
+recorded results and the code; the PDF was not, and
+[`paper/CORRECTIONS.md`](https://github.com/Lumi-node/HAT/blob/master/paper/CORRECTIONS.md)
+lists the statements in it that are wrong.
 
 ## Citation
 
