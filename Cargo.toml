@@ -3,13 +3,13 @@ name = "arms-hat"
 version = "0.1.0"
 edition = "2021"
 authors = ["Automate Capture LLC <research@automate-capture.com>"]
-description = "Hierarchical Attention Tree: 100% recall at 70x faster build times than HNSW. A new database paradigm for AI memory and hierarchical semantic search."
+description = "Vector index for chat and agent memory that searches a session > document > chunk tree level by level. Research prototype; measured on synthetic data only."
 license = "MIT"
-repository = "https://github.com/automate-capture/hat"
-homepage = "https://research.automate-capture.com/hat"
+repository = "https://github.com/Lumi-node/HAT"
+homepage = "https://github.com/Lumi-node/HAT"
 documentation = "https://docs.rs/arms-hat"
 readme = "README.md"
-keywords = ["vector-database", "semantic-search", "llm", "embeddings", "hnsw"]
+keywords = ["vector-index", "semantic-search", "llm", "embeddings", "agent-memory"]
 categories = ["database", "science", "algorithms"]
 exclude = [
     "target/",
@@ -21,6 +21,10 @@ exclude = [
     "images/",
     "python/",
     "benchmarks/",
+    "docs/",
+    "examples/",
+    ".github/",
+    "pyproject.toml",
     ".env",
 ]
 

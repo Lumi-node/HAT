@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "arms-hat"
 version = "0.1.0"
-description = "Hierarchical Attention Tree: 100% recall at 70x faster build times than HNSW. A new database paradigm for AI memory and hierarchical semantic search."
+description = "Vector index for chat and agent memory that searches a session > document > chunk tree level by level. Research prototype; measured on synthetic data only."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.8"
@@ -29,9 +29,10 @@ classifiers = [
 keywords = ["ai", "memory", "embeddings", "vector-search", "llm"]
 
 [project.urls]
-Homepage = "https://research.automate-capture.com/hat"
-Repository = "https://github.com/automate-capture/hat"
-Documentation = "https://research.automate-capture.com/hat"
+Homepage = "https://github.com/Lumi-node/HAT"
+Repository = "https://github.com/Lumi-node/HAT"
+Documentation = "https://github.com/Lumi-node/HAT#python-api"
+"Rust API" = "https://docs.rs/arms-hat"
 
 [project.optional-dependencies]
 dev = ["pytest", "numpy"]
